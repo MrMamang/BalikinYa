@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -17,15 +18,18 @@ import {
   hapusBuktiFoto,
   setBuktiFoto,
 } from "../../services/buktiService";
+import { salinPengingatPinjaman } from "../../utils/clipboardPengingat";
 
 export default function DetailPinjaman() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = useState<Pinjaman | null>(null);
   const [error, setError] = useState<string>("");
-  // (modul 5) State foto bukti barang & kontrol buka/tutup modal kamera
+  // (modul 5) State foto bukti barang (expo-camera)
   const [fotoUri, setFotoUri] = useState<string | null>(null);
   const [kameraTerbuka, setKameraTerbuka] = useState<boolean>(false);
+  // (modul 5) State teks pengingat terakhir yang disalin (expo-clipboard)
+  const [terakhirDisalin, setTerakhirDisalin] = useState<string | null>(null);
 
   useEffect(() => {
     setFotoUri(getBuktiFoto(id));
@@ -52,6 +56,23 @@ export default function DetailPinjaman() {
   const handleHapusFoto = () => {
     hapusBuktiFoto(id);
     setFotoUri(null);
+  };
+
+  const handleSalinPengingat = async () => {
+    if (!item) return;
+    try {
+      const pesan = await salinPengingatPinjaman(item);
+      setTerakhirDisalin(pesan);
+      Alert.alert(
+        "Berhasil Disalin",
+        "Pesan pengingat sudah disalin ke clipboard HP. Tinggal paste ke chat peminjam."
+      );
+    } catch (e) {
+      Alert.alert(
+        "Gagal Menyalin",
+        e instanceof Error ? e.message : "Tidak dapat mengakses clipboard."
+      );
+    }
   };
 
   if (error) {
@@ -83,7 +104,7 @@ export default function DetailPinjaman() {
         {item.catatan && <Text style={styles.info}>Catatan: {item.catatan}</Text>}
       </View>
 
-      {/* (modul 5) Seksi Foto Bukti Barang menggunakan expo-camera */}
+      {/* (modul 5) Fitur 1: Foto Bukti Barang menggunakan expo-camera */}
       <View style={styles.card}>
         <Text style={[styles.barang, { marginBottom: 8 }]}>
           Bukti Foto Barang
@@ -125,6 +146,39 @@ export default function DetailPinjaman() {
             >
               <Text style={styles.buttonText}>Ambil Foto Bukti Barang</Text>
             </Pressable>
+          </View>
+        )}
+      </View>
+
+      {/* (modul 5) Fitur 2: Salin Pengingat menggunakan expo-clipboard */}
+      <View style={styles.card}>
+        <Text style={[styles.barang, { marginBottom: 8 }]}>
+          Bagikan Pengingat (Clipboard)
+        </Text>
+        <Text style={styles.subtitle}>
+          Salin rincian pinjaman ke clipboard HP agar mudah di-paste ke chat
+          peminjam.
+        </Text>
+        <Pressable
+          style={[styles.button, { backgroundColor: "#0f766e" }]}
+          onPress={handleSalinPengingat}
+        >
+          <Text style={styles.buttonText}>Salin Pengingat Pinjaman</Text>
+        </Pressable>
+
+        {terakhirDisalin && (
+          <View
+            style={{
+              marginTop: 12,
+              backgroundColor: "#f8fafc",
+              padding: 10,
+              borderRadius: 8,
+            }}
+          >
+            <Text style={[styles.summaryLabel, { marginBottom: 4 }]}>
+              Teks tersalin:
+            </Text>
+            <Text style={styles.info}>{terakhirDisalin}</Text>
           </View>
         )}
       </View>
