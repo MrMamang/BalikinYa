@@ -12,6 +12,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { styles } from "../../constants/styles";
 import { Pinjaman } from "../../types/pinjaman";
 import { getPinjamanById } from "../../services/pinjamanService";
+// START - Mengimpor komponen kamera, penyimpanan foto sementara, dan fungsi salin pengingat ke clipboard.
 import { BuktiKamera } from "../../components/BuktiKamera";
 import {
   getBuktiFoto,
@@ -19,20 +20,23 @@ import {
   setBuktiFoto,
 } from "../../services/buktiService";
 import { salinPengingatPinjaman } from "../../utils/clipboardPengingat";
+// <<<<
 
 export default function DetailPinjaman() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = useState<Pinjaman | null>(null);
   const [error, setError] = useState<string>("");
-  // (modul 5) State foto bukti barang (expo-camera)
+  // START - Menyiapkan state untuk menyimpan URI foto bukti, status buka/tutup kamera, dan teks terakhir yang disalin.
   const [fotoUri, setFotoUri] = useState<string | null>(null);
   const [kameraTerbuka, setKameraTerbuka] = useState<boolean>(false);
-  // (modul 5) State teks pengingat terakhir yang disalin (expo-clipboard)
   const [terakhirDisalin, setTerakhirDisalin] = useState<string | null>(null);
+  // <<<<
 
   useEffect(() => {
+    // START - Memuat ulang foto bukti jika pinjaman ini sudah pernah difoto sebelumnya.
     setFotoUri(getBuktiFoto(id));
+    // <<<<
     getPinjamanById(id)
       .then((result) => setItem(result))
       .catch((e: Error) => setError(e.message));
@@ -47,6 +51,7 @@ export default function DetailPinjaman() {
     }
   };
 
+  // START - Menangani penyimpanan foto hasil jepretan, hapus foto, dan penyalinan pesan pengingat ke clipboard perangkat.
   const handleFotoDiambil = (uri: string) => {
     setBuktiFoto(id, uri);
     setFotoUri(uri);
@@ -74,6 +79,7 @@ export default function DetailPinjaman() {
       );
     }
   };
+  // <<<<
 
   if (error) {
     return (
@@ -104,7 +110,7 @@ export default function DetailPinjaman() {
         {item.catatan && <Text style={styles.info}>Catatan: {item.catatan}</Text>}
       </View>
 
-      {/* (modul 5) Fitur 1: Foto Bukti Barang menggunakan expo-camera */}
+      {/* START - Menampilkan preview foto bukti barang atau tombol untuk membuka kamera pengambilan foto. */}
       <View style={styles.card}>
         <Text style={[styles.barang, { marginBottom: 8 }]}>
           Bukti Foto Barang
@@ -149,8 +155,9 @@ export default function DetailPinjaman() {
           </View>
         )}
       </View>
+      {/* <<<< */}
 
-      {/* (modul 5) Fitur 2: Salin Pengingat menggunakan expo-clipboard */}
+      {/* START - Menampilkan tombol untuk menyalin rincian pinjaman ke clipboard HP beserta pratinjau teksnya. */}
       <View style={styles.card}>
         <Text style={[styles.barang, { marginBottom: 8 }]}>
           Bagikan Pengingat (Clipboard)
@@ -182,16 +189,19 @@ export default function DetailPinjaman() {
           </View>
         )}
       </View>
+      {/* <<<< */}
 
       <Pressable style={styles.button} onPress={kembali}>
         <Text style={styles.buttonText}>Kembali</Text>
       </Pressable>
 
+      {/* START - Merender komponen modal kamera untuk mengambil foto bukti barang secara langsung. */}
       <BuktiKamera
         visible={kameraTerbuka}
         onCapture={handleFotoDiambil}
         onClose={() => setKameraTerbuka(false)}
       />
+      {/* <<<< */}
     </ScrollView>
   );
 }

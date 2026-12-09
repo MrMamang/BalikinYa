@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+// START - Mengimpor komponen CameraView dan hook izin kamera dari library expo-camera.
 import { CameraType, CameraView, useCameraPermissions } from "expo-camera";
+// <<<<
 
 interface BuktiKameraProps {
   visible: boolean;
@@ -8,9 +10,9 @@ interface BuktiKameraProps {
   onClose: () => void;
 }
 
-/** Modal kamera untuk mengambil foto bukti barang yang dipinjam (expo-camera). */
+/** Modal kamera untuk mengambil foto bukti barang yang dipinjam. */
 export function BuktiKamera({ visible, onCapture, onClose }: BuktiKameraProps) {
-  // (modul 5) Hook permission kamera dari expo-camera
+  // START - Menyiapkan hook izin kamera, state arah lensa depan/belakang, serta fungsi untuk menukar kamera dan mengambil foto.
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<CameraType>("back");
   const [cameraReady, setCameraReady] = useState<boolean>(false);
@@ -42,8 +44,9 @@ export function BuktiKamera({ visible, onCapture, onClose }: BuktiKameraProps) {
       setTaking(false);
     }
   };
+  // <<<<
 
-  // (modul 5) Conditional rendering: tunggu pengecekan status permission selesai
+  // START - Memeriksa status izin kamera secara kondisional lalu merender tampilan live CameraView dan tombol kontrolnya.
   const renderIsi = () => {
     if (!permission) {
       return (
@@ -56,7 +59,6 @@ export function BuktiKamera({ visible, onCapture, onClose }: BuktiKameraProps) {
       );
     }
 
-    // (modul 5) Conditional rendering: minta izin jika belum diberikan
     if (!permission.granted) {
       return (
         <View style={local.center}>
@@ -73,7 +75,6 @@ export function BuktiKamera({ visible, onCapture, onClose }: BuktiKameraProps) {
       );
     }
 
-    // (modul 5) Live camera feed: wajib memakai flex: 1 agar kamera tampil di layar
     return (
       <View style={local.container}>
         <CameraView
@@ -105,6 +106,7 @@ export function BuktiKamera({ visible, onCapture, onClose }: BuktiKameraProps) {
       </View>
     );
   };
+  // <<<<
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={handleClose}>

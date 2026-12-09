@@ -1,3 +1,4 @@
+// START - Menyusun teks pengingat dari data pinjaman lalu menyalinnya ke clipboard perangkat menggunakan expo-clipboard.
 import * as Clipboard from "expo-clipboard";
 import { Pinjaman } from "../types/pinjaman";
 
@@ -10,9 +11,10 @@ export function buatPesanPengingat(item: Pinjaman): string {
   );
 }
 
-// (modul 5) Salin pesan pengingat ke clipboard perangkat menggunakan expo-clipboard
+/** Salin pesan pengingat ke clipboard HP dan kembalikan teks yang disalin. */
 export async function salinPengingatPinjaman(item: Pinjaman): Promise<string> {
   const pesan = buatPesanPengingat(item);
   await Clipboard.setStringAsync(pesan);
   return pesan;
 }
+// <<<<
