@@ -1,13 +1,24 @@
-import { useEffect } from "react";
-import { ActivityIndicator, View } from "react-native";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { useEffect, useRef } from "react";
+import { ActivityIndicator, Platform, View } from "react-native";
+import { Stack, useRootNavigationState, useRouter, useSegments } from "expo-router";
+import * as Notifications from "expo-notifications";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { LogoutButton } from "../components/LogoutButton";
+import { configureForegroundHandler } from "../services/notificationService";
+import { routeFromNotification } from "../services/notificationRouter";
+
+configureForegroundHandler();
 
 function RootNavigator() {
   const { session, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const rootNavigationState = useRootNavigationState();
+  const isNavigationReady = Boolean(rootNavigationState?.key);
+
+  const notificationListener = useRef<Notifications.EventSubscription | null>(null);
+  const responseListener = useRef<Notifications.EventSubscription | null>(null);
+  const handledResponseIds = useRef<Set<string>>(new Set());
 
   // Route guard: cek setiap sesi atau rute berubah
   useEffect(() => {
@@ -19,6 +30,41 @@ function RootNavigator() {
       router.replace("/"); // sudah login -> jangan tetap di login
     }
   }, [session, isLoading, segments]);
+
+  // Cold-Start Handler (app dibuka dari kondisi mati dengan mengetuk notifikasi)
+  useEffect(() => {
+    if (Platform.OS === "web" || isLoading || !session || !isNavigationReady) return;
+
+    Notifications.getLastNotificationResponseAsync().then((response) => {
+      if (response) {
+        routeFromNotification(response, router, handledResponseIds.current);
+      }
+    });
+  }, [isLoading, session, isNavigationReady, router]);
+
+  // Foreground & Background/Tap Notification Listeners
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+
+    notificationListener.current = Notifications.addNotificationReceivedListener(
+      (notification) => {
+        console.log("Notifikasi foreground:", notification.request.content);
+      }
+    );
+
+    responseListener.current = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        if (session) {
+          routeFromNotification(response, router, handledResponseIds.current);
+        }
+      }
+    );
+
+    return () => {
+      notificationListener.current?.remove();
+      responseListener.current?.remove();
+    };
+  }, [session, router]);
 
   // Spinner selama sesi dipulihkan, supaya tidak ada kedip layar login
   if (isLoading) {
@@ -36,6 +82,8 @@ function RootNavigator() {
         options={{ title: "Beranda", headerRight: () => <LogoutButton /> }}
       />
       <Stack.Screen name="kontak" options={{ title: "Daftar Kontak" }} />
+      <Stack.Screen name="document" options={{ title: "Document picker" }} />
+      <Stack.Screen name="notifikasi" options={{ title: "Notifikasi & Push Token" }} />
       <Stack.Screen name="detail/[id]" options={{ title: "Detail Pinjaman" }} />
       <Stack.Screen name="(auth)/login" options={{ headerShown: false }} />
     </Stack>

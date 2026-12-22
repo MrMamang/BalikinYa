@@ -20,6 +20,10 @@ import {
   setBuktiFoto,
 } from "../../services/buktiService";
 import { salinPengingatPinjaman } from "../../utils/clipboardPengingat";
+import {
+  cancelLoanReminder,
+  scheduleLoanReminder,
+} from "../../services/notificationService";
 // <<<<
 
 export default function DetailPinjaman() {
@@ -31,6 +35,7 @@ export default function DetailPinjaman() {
   const [fotoUri, setFotoUri] = useState<string | null>(null);
   const [kameraTerbuka, setKameraTerbuka] = useState<boolean>(false);
   const [terakhirDisalin, setTerakhirDisalin] = useState<string | null>(null);
+  const [reminderId, setReminderId] = useState<string | null>(null);
   // <<<<
 
   useEffect(() => {
@@ -78,6 +83,24 @@ export default function DetailPinjaman() {
         e instanceof Error ? e.message : "Tidak dapat mengakses clipboard."
       );
     }
+  };
+
+  const handleJadwalPengingat = async () => {
+    if (!item) return;
+    const notifId = await scheduleLoanReminder(item.id, item.barang, item.peminjam, 5);
+    if (!notifId) {
+      Alert.alert("Izin Ditolak / Web", "Notifikasi lokal hanya aktif di perangkat mobile.");
+      return;
+    }
+    setReminderId(notifId);
+    Alert.alert("Pengingat Dijadwalkan", `Notifikasi pengingat ${item.barang} aktif dalam 5 detik.`);
+  };
+
+  const handleBatalPengingat = async () => {
+    if (!reminderId) return;
+    await cancelLoanReminder(reminderId);
+    setReminderId(null);
+    Alert.alert("Dibatalkan", "Pengingat notifikasi terjadwal telah dibatalkan.");
   };
   // <<<<
 
@@ -172,6 +195,22 @@ export default function DetailPinjaman() {
         >
           <Text style={styles.buttonText}>Salin Pengingat Pinjaman</Text>
         </Pressable>
+
+        <Pressable
+          style={[styles.button, { backgroundColor: "#2563eb", marginTop: 8 }]}
+          onPress={handleJadwalPengingat}
+        >
+          <Text style={styles.buttonText}>Ingatkan 5 Detik (Notif Lokal)</Text>
+        </Pressable>
+
+        {reminderId && (
+          <Pressable
+            style={[styles.button, { backgroundColor: "#dc2626", marginTop: 8 }]}
+            onPress={handleBatalPengingat}
+          >
+            <Text style={styles.buttonText}>Batalkan Pengingat Terjadwal</Text>
+          </Pressable>
+        )}
 
         {terakhirDisalin && (
           <View

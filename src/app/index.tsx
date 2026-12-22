@@ -83,6 +83,20 @@ export default function Index() {
         <Text style={styles.buttonText}>Lihat Daftar Kontak</Text>
       </Pressable>
 
+      <Pressable
+        style={[styles.button, { marginBottom: 12 }]}
+        onPress={() => router.push("/document" as any)}
+      >
+        <Text style={styles.buttonText}>Lihat Document</Text>
+      </Pressable>
+
+      <Pressable
+        style={[styles.button, { marginBottom: 12, backgroundColor: "#0f766e" }]}
+        onPress={() => router.push("/notifikasi" as any)}
+      >
+        <Text style={styles.buttonText}>Notifikasi & Push Token</Text>
+      </Pressable>
+
       <FlatList
         data={dataPinjaman}
         keyExtractor={(item) => item.id}
