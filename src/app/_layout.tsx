@@ -19,6 +19,8 @@ function RootNavigator() {
   const notificationListener = useRef<Notifications.EventSubscription | null>(null);
   const responseListener = useRef<Notifications.EventSubscription | null>(null);
   const handledResponseIds = useRef<Set<string>>(new Set());
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
 
   // Route guard: cek setiap sesi atau rute berubah
   useEffect(() => {
@@ -35,14 +37,22 @@ function RootNavigator() {
   useEffect(() => {
     if (Platform.OS === "web" || isLoading || !session || !isNavigationReady) return;
 
-    Notifications.getLastNotificationResponseAsync().then((response) => {
-      if (response) {
-        routeFromNotification(response, router, handledResponseIds.current);
-      }
-    });
+    Notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        if (!response) return;
+        try {
+          routeFromNotification(response, router, handledResponseIds.current);
+        } catch (err) {
+          console.warn("Gagal melakukan navigasi dari cold-start notifikasi:", err);
+        }
+      })
+      .catch((err) => {
+        console.warn("Gagal membaca last notification response:", err);
+      });
   }, [isLoading, session, isNavigationReady, router]);
 
   // Foreground & Background/Tap Notification Listeners
+  // Menggunakan sessionRef agar listener tidak pernah di-unsubscribe saat sesi di-refresh
   useEffect(() => {
     if (Platform.OS === "web") return;
 
@@ -54,8 +64,11 @@ function RootNavigator() {
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener(
       (response) => {
-        if (session) {
+        if (!sessionRef.current) return;
+        try {
           routeFromNotification(response, router, handledResponseIds.current);
+        } catch (err) {
+          console.warn("Gagal melakukan navigasi dari tap notifikasi:", err);
         }
       }
     );
@@ -64,7 +77,7 @@ function RootNavigator() {
       notificationListener.current?.remove();
       responseListener.current?.remove();
     };
-  }, [session, router]);
+  }, [router]);
 
   // Spinner selama sesi dipulihkan, supaya tidak ada kedip layar login
   if (isLoading) {

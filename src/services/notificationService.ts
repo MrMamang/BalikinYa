@@ -20,24 +20,15 @@ export function configureForegroundHandler(): void {
   });
 }
 
+let localPermissionGranted = false;
+
 /**
- * Menyiapkan Android Notification Channel (Android 8.0+) dan meminta izin OS (Android 13+ / iOS).
+ * Menyiapkan izin OS (Android 13+ / iOS) dan Android Notification Channel (Android 8.0+).
+ * Hasil yang sudah diizinkan di-cache di level modul agar tap tombol berikutnya tidak delay.
  */
 export async function ensureLocalNotificationReady(): Promise<boolean> {
   if (Platform.OS === "web") return false;
-
-  if (Platform.OS === "android") {
-    try {
-      await Notifications.setNotificationChannelAsync("default", {
-        name: "Pengingat BalikinYa",
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: "#2563eb",
-      });
-    } catch (error) {
-      console.warn("Notification channel setup skipped:", error);
-    }
-  }
+  if (localPermissionGranted) return true;
 
   const { status: existingStatus } = await Notifications.getPermissionsAsync();
   let finalStatus = existingStatus;
@@ -47,7 +38,19 @@ export async function ensureLocalNotificationReady(): Promise<boolean> {
     finalStatus = status;
   }
 
-  return finalStatus === "granted";
+  if (Platform.OS === "android") {
+    try {
+      await Notifications.setNotificationChannelAsync("default", {
+        name: "Pengingat BalikinYa",
+        importance: Notifications.AndroidImportance.MAX,
+      });
+    } catch (error) {
+      console.warn("Notification channel setup skipped:", error);
+    }
+  }
+
+  localPermissionGranted = finalStatus === "granted";
+  return localPermissionGranted;
 }
 
 /**
@@ -115,7 +118,11 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
     );
     return pushTokenData.data;
   } catch (error) {
-    console.error("Gagal mengambil ExponentPushToken:", error);
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("ExponentPushToken tidak tersedia di Expo Go Android:", message);
+    alert(
+      "Remote Push Token (FCM) dinonaktifkan di Expo Go Android sejak SDK 53 dan memerlukan Development Build. Fitur notifikasi lokal & deep linking tetap aktif penuh di Expo Go."
+    );
     return null;
   }
 }

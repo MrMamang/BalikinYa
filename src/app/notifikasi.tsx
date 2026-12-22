@@ -22,6 +22,9 @@ export default function NotifikasiScreen() {
   const [lastPayloadLog, setLastPayloadLog] = useState<string>(
     "Belum ada notifikasi foreground diterima."
   );
+  const [lastTappedLog, setLastTappedLog] = useState<string>(
+    "Belum ada notifikasi diketuk."
+  );
 
   useEffect(() => {
     if (Platform.OS === "web") return;
@@ -31,8 +34,14 @@ export default function NotifikasiScreen() {
       setLastPayloadLog(`${title ?? "Notifikasi"} | ${JSON.stringify(data ?? {})}`);
     });
 
+    const tapSub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const { title, data } = response.notification.request.content;
+      setLastTappedLog(`${title ?? "Notifikasi"} → ${JSON.stringify(data ?? {})}`);
+    });
+
     return () => {
       sub.remove();
+      tapSub.remove();
     };
   }, []);
 
@@ -61,17 +70,30 @@ export default function NotifikasiScreen() {
       return;
     }
     const ready = await ensureLocalNotificationReady();
-    if (!ready) return;
+    if (!ready) {
+      Alert.alert(
+        "Izin Notifikasi Belum Aktif",
+        "Aktifkan izin notifikasi untuk Expo Go di Pengaturan HP → Aplikasi → Expo Go → Notifikasi."
+      );
+      return;
+    }
 
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title: "BalikinYa — Pengingat Instan",
-        body: "Cek daftar pinjaman yang mendekati batas kembali hari ini.",
-        sound: true,
-        data: { screen: "/" },
-      },
-      trigger: null,
-    });
+    try {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: "BalikinYa — Pengingat Instan",
+          body: "Cek daftar pinjaman yang mendekati batas kembali hari ini.",
+          sound: true,
+          data: { screen: "/" },
+        },
+        trigger: null,
+      });
+    } catch (error) {
+      Alert.alert(
+        "Gagal Menjadwalkan Notifikasi",
+        error instanceof Error ? error.message : String(error)
+      );
+    }
   };
 
   const handleSimulasiDeepLink = async (screen: string, id?: string) => {
@@ -80,24 +102,32 @@ export default function NotifikasiScreen() {
       return;
     }
     const ready = await ensureLocalNotificationReady();
-    if (!ready) return;
+    if (!ready) {
+      Alert.alert(
+        "Izin Notifikasi Belum Aktif",
+        "Aktifkan izin notifikasi untuk Expo Go di Pengaturan HP → Aplikasi → Expo Go → Notifikasi."
+      );
+      return;
+    }
 
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title: id ? `Tagihan Pinjaman #${id}` : "Notifikasi Umum BalikinYa",
-        body: id
-          ? "Ketuk notifikasi ini untuk membuka Detail Pinjaman."
-          : "Ketuk notifikasi ini untuk kembali ke Beranda.",
-        sound: true,
-        data: id ? { screen, id } : { note: "fallback home" },
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-        seconds: 2,
-        repeats: false,
-      },
-    });
-    Alert.alert("Terjadwal (2 Detik)", "Tunggu 2 detik lalu ketuk banner notifikasi.");
+    try {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: id ? `Tagihan Pinjaman #${id}` : "Notifikasi Umum BalikinYa",
+          body: id
+            ? "Ketuk notifikasi ini untuk membuka Detail Pinjaman."
+            : "Ketuk notifikasi ini untuk kembali ke Beranda.",
+          sound: true,
+          data: id ? { screen, id } : { note: "fallback home" },
+        },
+        trigger: null,
+      });
+    } catch (error) {
+      Alert.alert(
+        "Gagal Menjadwalkan Notifikasi",
+        error instanceof Error ? error.message : String(error)
+      );
+    }
   };
 
   return (
@@ -147,20 +177,24 @@ export default function NotifikasiScreen() {
           style={[styles.button, { marginBottom: 8, backgroundColor: "#2563eb" }]}
           onPress={() => handleSimulasiDeepLink("/detail/[id]", "1")}
         >
-          <Text style={styles.buttonText}>Tes Deep Link → Detail Pinjaman #1 (2s)</Text>
+          <Text style={styles.buttonText}>Tes Deep Link → Detail Pinjaman #1</Text>
         </Pressable>
 
         <Pressable
           style={[styles.button, { backgroundColor: "#475569" }]}
           onPress={() => handleSimulasiDeepLink("")}
         >
-          <Text style={styles.buttonText}>Tes Fallback → Beranda (Tanpa Screen) (2s)</Text>
+          <Text style={styles.buttonText}>Tes Fallback → Beranda (Tanpa Screen)</Text>
         </Pressable>
       </View>
 
       <View style={styles.card}>
         <Text style={[styles.barang, { marginBottom: 4 }]}>Log Foreground Listener</Text>
         <Text style={styles.info}>{lastPayloadLog}</Text>
+        <Text style={[styles.barang, { marginTop: 10, marginBottom: 4 }]}>
+          Log Notifikasi Terakhir Diketuk
+        </Text>
+        <Text style={styles.info}>{lastTappedLog}</Text>
       </View>
     </ScrollView>
   );
