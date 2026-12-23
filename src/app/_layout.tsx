@@ -33,7 +33,6 @@ function RootNavigator() {
     }
   }, [session, isLoading, segments]);
 
-  // Cold-Start Handler (app dibuka dari kondisi mati dengan mengetuk notifikasi)
   useEffect(() => {
     if (Platform.OS === "web" || isLoading || !session || !isNavigationReady) return;
 
@@ -51,8 +50,6 @@ function RootNavigator() {
       });
   }, [isLoading, session, isNavigationReady, router]);
 
-  // Foreground & Background/Tap Notification Listeners
-  // Menggunakan sessionRef agar listener tidak pernah di-unsubscribe saat sesi di-refresh
   useEffect(() => {
     if (Platform.OS === "web") return;
 

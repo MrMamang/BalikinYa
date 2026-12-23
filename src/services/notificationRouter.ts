@@ -7,10 +7,6 @@ export interface AppRouterLike {
 
 const STATIC_ROUTES = new Set(["/", "/notifikasi", "/kontak", "/document"]);
 
-/**
- * Menangani payload notifikasi saat diketuk (Foreground, Background, Cold-Start)
- * dan mengarahkan pengguna ke layar tujuan di BalikinYa, atau kembali ke '/' jika tidak valid.
- */
 export function routeFromNotification(
   response: NotificationResponse | null | undefined,
   router: AppRouterLike,

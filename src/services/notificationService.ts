@@ -3,9 +3,6 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 
-/**
- * Konfigurasi tampilan notifikasi saat aplikasi sedang terbuka (Foreground).
- */
 export function configureForegroundHandler(): void {
   if (Platform.OS === "web") return;
 
@@ -22,10 +19,6 @@ export function configureForegroundHandler(): void {
 
 let localPermissionGranted = false;
 
-/**
- * Menyiapkan izin OS (Android 13+ / iOS) dan Android Notification Channel (Android 8.0+).
- * Hasil yang sudah diizinkan di-cache di level modul agar tap tombol berikutnya tidak delay.
- */
 export async function ensureLocalNotificationReady(): Promise<boolean> {
   if (Platform.OS === "web") return false;
   if (localPermissionGranted) return true;
@@ -53,9 +46,6 @@ export async function ensureLocalNotificationReady(): Promise<boolean> {
   return localPermissionGranted;
 }
 
-/**
- * Menjadwalkan pengingat lokal untuk pinjaman tertentu dan mengembalikan notificationId.
- */
 export async function scheduleLoanReminder(
   loanId: string,
   barang: string,
@@ -80,21 +70,11 @@ export async function scheduleLoanReminder(
   });
 }
 
-/**
- * Membatalkan pengingat terjadwal spesifik berdasarkan notificationId.
- */
 export async function cancelLoanReminder(notificationId: string): Promise<void> {
   if (Platform.OS === "web") return;
   await Notifications.cancelScheduledNotificationAsync(notificationId);
 }
 
-/**
- * Pipeline registrasi ExponentPushToken:
- * 1. Validasi perangkat fisik (Device.isDevice)
- * 2. Konfigurasi Android Notification Channel
- * 3. Permintaan izin notifikasi OS
- * 4. Pengambilan ExponentPushToken unik perangkat
- */
 export async function registerForPushNotificationsAsync(): Promise<string | null> {
   if (Platform.OS === "web") return null;
 
