@@ -1,105 +1,158 @@
-import { useState } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  Text,
+  View,
+} from "react-native";
 import * as DocumentPicker from "expo-document-picker";
+import { styles } from "../constants/styles";
+import { DokumenLampiran } from "../types/pinjaman";
+import {
+  getDaftarDokumen,
+  hapusDokumen,
+  simpanDokumen,
+} from "../services/dokumenService";
+import { useAuth } from "../context/AuthContext";
+import { showAlert, showConfirm } from "../utils/dialog";
 
-// 1.2 EXPORT DEFAULT FUNCTION
+function formatUkuran(bytes?: number): string {
+  if (!bytes || bytes <= 0) return "Ukuran tidak diketahui";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export default function DocumentScreen() {
-  // 2.1 STATE SECTION
-  const [document, setDocument] =
-    useState<DocumentPicker.DocumentPickerAsset | null>(null);
+  const { isAdmin } = useAuth();
+  const [dokumenList, setDokumenList] = useState<DokumenLampiran[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
 
-  // 2.2 FUNCTION SECTION
+  useEffect(() => {
+    getDaftarDokumen()
+      .then((list) => setDokumenList(list))
+      .finally(() => setLoading(false));
+  }, []);
+
   async function pickDocument() {
-    const result = await DocumentPicker.getDocumentAsync({});
-
-    if (!result.canceled) {
-      setDocument(result.assets[0]);
+    if (!isAdmin) return;
+    try {
+      const result = await DocumentPicker.getDocumentAsync({});
+      if (!result.canceled && result.assets[0]) {
+        const asset = result.assets[0];
+        const updated = await simpanDokumen({
+          name: asset.name,
+          uri: asset.uri,
+          size: asset.size,
+          mimeType: asset.mimeType,
+        });
+        setDokumenList(updated);
+        showAlert(
+          "Dokumen Tersimpan",
+          `"${asset.name}" berhasil ditambahkan ke arsip permanen.`
+        );
+      }
+    } catch (e) {
+      showAlert(
+        "Gagal Membuka Dokumen",
+        e instanceof Error ? e.message : "Terjadi kesalahan."
+      );
     }
   }
 
-  // 2.3 MAIN RENDER SECTION
+  function konfirmasiHapus(doc: DokumenLampiran) {
+    if (!isAdmin) return;
+    showConfirm(
+      "Hapus Dokumen",
+      `Hapus "${doc.name}" dari arsip?`,
+      async () => {
+        const updated = await hapusDokumen(doc.id);
+        setDokumenList(updated);
+      },
+      "Hapus"
+    );
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#0f766e" />
+      </View>
+    );
+  }
+
   return (
-    // 3.1 MAIN VIEW COMPONENT
     <View style={styles.container}>
-      {/* 4.1 PAGE TITLE */}
-      <Text style={styles.title}>Document Access</Text>
+      <FlatList
+        data={dokumenList}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={{ paddingTop: 12, paddingBottom: 28 }}
+        ListHeaderComponent={
+          <View style={{ marginBottom: 12 }}>
+            <Text style={styles.title}>Arsip Dokumen</Text>
+            <Text style={styles.subtitle}>
+              Simpan nota, surat perjanjian, atau bukti transaksi pinjaman
+              secara permanen di perangkat.
+            </Text>
 
-      {/* 4.2 PICK DOCUMENT BUTTON */}
-      <Pressable style={styles.button} onPress={pickDocument}>
-        <Text style={styles.buttonText}>Pilih Dokumen</Text>
-      </Pressable>
+            {isAdmin ? (
+              <Pressable
+                style={[styles.button, styles.buttonTeal, { marginTop: 0 }]}
+                onPress={pickDocument}
+              >
+                <Text style={styles.buttonText}>
+                  + Pilih & Simpan Dokumen
+                </Text>
+              </Pressable>
+            ) : (
+              <View style={styles.noticeBox}>
+                <Text style={styles.noticeText}>
+                  Mode User: Anda dapat melihat arsip dokumen. Menambah atau
+                  menghapus dokumen hanya dapat dilakukan oleh Admin.
+                </Text>
+              </View>
+            )}
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Text style={styles.sectionTitle}>Arsip masih kosong</Text>
+            <Text
+              style={[styles.subtitle, { textAlign: "center", marginBottom: 0 }]}
+            >
+              {isAdmin
+                ? "Pilih file PDF, gambar, atau dokumen untuk dilampirkan."
+                : "Admin belum mengunggah lampiran dokumen."}
+            </Text>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <View style={styles.card}>
+            <Text style={[styles.barang, { marginBottom: 6 }]}>{item.name}</Text>
+            <Text style={styles.info}>Ukuran: {formatUkuran(item.size)}</Text>
+            <Text style={styles.info}>
+              Tipe: {item.mimeType ?? "Tidak diketahui"}
+            </Text>
+            <Text style={styles.info}>Disimpan: {item.tanggalSimpan}</Text>
+            <Text
+              style={[styles.info, { fontSize: 11.5, color: "#64748b", marginTop: 4 }]}
+              numberOfLines={2}
+            >
+              URI: {item.uri}
+            </Text>
 
-      {/* 4.3 DOCUMENT INFORMATION (IF ANY) */}
-      {document && (
-        // 5.1 DOCUMENT INFORMATION MAIN VIEW COMPONENT
-        <View style={styles.result}>
-          {/* 6.1 FILE NAME */}
-          <Text style={styles.label}>Nama File</Text>
-          <Text style={styles.value}>{document.name}</Text>
-
-          {/* 6.2 FILE SIZE */}
-          <Text style={styles.label}>Ukuran</Text>
-          <Text style={styles.value}>
-            {document.size ? `${document.size} bytes` : "Tidak diketahui"}
-          </Text>
-
-          {/* 6.3 FILE MIME TYPE */}
-          <Text style={styles.label}>MIME Type</Text>
-          <Text style={styles.value}>
-            {document.mimeType ?? "Tidak diketahui"}
-          </Text>
-
-          {/* 6.4 FILE URI */}
-          <Text style={styles.label}>URI</Text>
-          <Text style={styles.uri}>{document.uri}</Text>
-        </View>
-      )}
+            {isAdmin && (
+              <Pressable
+                style={[styles.button, styles.buttonDanger]}
+                onPress={() => konfirmasiHapus(item)}
+              >
+                <Text style={styles.buttonText}>Hapus dari Arsip</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+      />
     </View>
   );
 }
-
-// 1.3 STYLESHEET SECTION
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 24,
-    backgroundColor: "#fff",
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 20,
-  },
-  button: {
-    backgroundColor: "#222",
-    padding: 16,
-    borderRadius: 10,
-    marginBottom: 24,
-  },
-  buttonText: {
-    color: "white",
-    fontSize: 16,
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  result: {
-    backgroundColor: "#f2f2f2",
-    padding: 16,
-    borderRadius: 10,
-  },
-  label: {
-    fontSize: 12,
-    color: "#666",
-    marginTop: 8,
-  },
-  value: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#111",
-  },
-  uri: {
-    fontSize: 12,
-    color: "#333",
-    marginTop: 2,
-  },
-});

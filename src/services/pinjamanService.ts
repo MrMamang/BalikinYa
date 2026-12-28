@@ -1,7 +1,10 @@
-import { Pinjaman } from "../types/pinjaman";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Pinjaman, StatusPinjam } from "../types/pinjaman";
 import { delay } from "../utils/delay";
 
-const dataPinjaman: Pinjaman[] = [
+const STORAGE_KEY = "balikinya_pinjaman_v1";
+
+const seedPinjaman: Pinjaman[] = [
   {
     id: "1",
     barang: "Charger Laptop",
@@ -37,23 +40,85 @@ const dataPinjaman: Pinjaman[] = [
   },
 ];
 
-// Promise manual: resolve kalau sukses, reject kalau gagal
+async function readStoredPinjaman(): Promise<Pinjaman[]> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEY);
+  if (!raw) {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(seedPinjaman));
+    return [...seedPinjaman];
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed as Pinjaman[];
+    }
+  } catch {
+    // Jika JSON rusak, pulihkan data awal
+  }
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(seedPinjaman));
+  return [...seedPinjaman];
+}
+
+async function writeStoredPinjaman(list: Pinjaman[]): Promise<void> {
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+
+// Promise manual (Modul 3): resolve kalau sukses membaca storage, reject kalau gagal
 export function getPinjaman(): Promise<Pinjaman[]> {
   return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      if (dataPinjaman.length > 0) {
-        resolve([...dataPinjaman]);
-      } else {
-        reject("Data pinjaman kosong");
+    (async () => {
+      try {
+        await delay(300);
+        const list = await readStoredPinjaman();
+        resolve(list);
+      } catch (err) {
+        reject(
+          err instanceof Error
+            ? err.message
+            : "Gagal memuat data pinjaman dari penyimpanan lokal"
+        );
       }
-    }, 1000);
+    })();
   });
 }
 
-// Async function custom (pakai await)
+// Async function custom (pakai await) — mengambil detail satu pinjaman dari AsyncStorage
 export async function getPinjamanById(id: string): Promise<Pinjaman> {
-  await delay(500);
-  const found = dataPinjaman.find((p) => p.id === id);
+  await delay(250);
+  const list = await readStoredPinjaman();
+  const found = list.find((p) => p.id === id);
   if (!found) throw new Error("Pinjaman tidak ditemukan");
   return found;
+}
+
+// Tambah pinjaman baru dan simpan permanen ke AsyncStorage
+export async function tambahPinjaman(
+  input: Omit<Pinjaman, "id">
+): Promise<Pinjaman[]> {
+  const list = await readStoredPinjaman();
+  const itemBaru: Pinjaman = {
+    ...input,
+    id: String(Date.now()),
+  };
+  const updated = [itemBaru, ...list];
+  await writeStoredPinjaman(updated);
+  return updated;
+}
+
+// Ubah status pinjaman dan simpan permanen ke AsyncStorage
+export async function updateStatusPinjaman(
+  id: string,
+  status: StatusPinjam
+): Promise<Pinjaman[]> {
+  const list = await readStoredPinjaman();
+  const updated = list.map((p) => (p.id === id ? { ...p, status } : p));
+  await writeStoredPinjaman(updated);
+  return updated;
+}
+
+// Hapus pinjaman dari AsyncStorage
+export async function hapusPinjaman(id: string): Promise<Pinjaman[]> {
+  const list = await readStoredPinjaman();
+  const updated = list.filter((p) => p.id !== id);
+  await writeStoredPinjaman(updated);
+  return updated;
 }

@@ -1,15 +1,17 @@
 import { supabase } from "../lib/supabase";
+import { UserRole } from "../types/pinjaman";
 
-// Daftar: nama panggilan dikirim sebagai metadata
+// Daftar: nama panggilan dan role (admin / user) dikirim sebagai user_metadata
 export async function daftar(
   email: string,
   password: string,
-  nama: string
+  nama: string,
+  role: UserRole = "admin"
 ): Promise<void> {
   const { error } = await supabase.auth.signUp({
     email: email.trim(),
     password,
-    options: { data: { nama: nama.trim() } },
+    options: { data: { nama: nama.trim(), role } },
   });
   if (error) throw new Error(error.message);
 }

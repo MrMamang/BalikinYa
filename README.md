@@ -1,56 +1,34 @@
-# Welcome to your Expo app 👋
+# BalikinYa — Pencatatan & Pengingat Peminjaman Barang
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+> *"Catat, dokumentasikan, dan ingatkan pengembalian barang."*
 
-## Get started
+Aplikasi mobile **React Native + Expo Router + TypeScript** untuk **Ujian Akhir Praktikum (UAP) Pemrograman Mobile — Laboratorium Informatika Universitas Muhammadiyah Malang**.
 
-1. Install dependencies
+## Implementasi Wajib Modul 1–6 & UAP
 
-   ```bash
-   npm install
-   ```
+| Modul / Bagian | Implementasi di BalikinYa |
+| :--- | :--- |
+| **Modul 1 — Basic Syntax & UI** | Custom functions (`warnaStatus`, `hitungRingkasan`, `buatPesanPengingat`), loops (`for...of`, `.map`, `.filter`, `FlatList`), `Type` & `Interface` (`StatusPinjam`, `UserRole`, `Pinjaman`, `DokumenLampiran`, `Kontak`), serta Inline & External Styles (`src/constants/styles.ts`). |
+| **Modul 2 — State, Hooks & Navigation** | `useState`, `useEffect`, `useFocusEffect`, `router.push()`, `router.back()`, `router.replace()`, `router.canGoBack()`, `useLocalSearchParams()`, `useSegments()`, serta `src/app/_layout.tsx` & `<Stack.Screen>`. |
+| **Modul 3 — Async & API Call** | `fetch` ke `https://dummyjson.com/users` dipetakan ke `Kontak`/`KontakResponse`, async function custom & pre-built, serta `new Promise((resolve, reject) => ...)` dan `.then()` di `pinjamanService.ts` & `index.tsx`. |
+| **Modul 4 — Local / Cloud Storage** | **AsyncStorage** menyimpan daftar pinjaman, foto bukti kamera, dan arsip dokumen secara permanen (tahan *app restart*). **Supabase Auth + `expo-secure-store`** menyimpan sesi login secara terenkripsi. |
+| **Modul 5 — Device Access & PDF** | `expo-camera`, `expo-document-picker`, `expo-clipboard`, `expo-device`, dan `expo-secure-store`. Dokumentasi alur logika PDF 10 halaman tersedia di [`docs/Dokumentasi_Alur_Logika_Modul5_BalikinYa_Final.pdf`](./docs/Dokumentasi_Alur_Logika_Modul5_BalikinYa_Final.pdf). |
+| **Modul 6 — Push Notifications** | `expo-notifications` foreground handler, notifikasi otomatis berbasis kondisi data (`dipinjam` & `telat`), notifikasi lokal instan, pengingat terjadwal 5 detik + pembatalan spesifik by ID, pengambilan `ExponentPushToken`, dan *deep linking* (foreground, background, cold-start). |
+| **Autentikasi & RBAC** | Layar Daftar/Masuk Supabase Auth sebelum login, *route guard* ke Beranda setelah login, serta peran **Admin** vs **User** (`user_metadata.role`). |
+| **App Naming & Custom Icon** | Display name `"BalikinYa"`, `android.package: "com.balikinya.app"`, dan seluruh ikon peluncur kustom menggantikan ikon bawaan Expo. |
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Menjalankan Proyek Secara Lokal
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Salin `.env.example` ke `.env` dan isi kredensial Supabase Anda (`EXPO_PUBLIC_SUPABASE_URL` & `EXPO_PUBLIC_SUPABASE_ANON_KEY`).
 
-### Other setup steps
+## Build APK Standalone (EAS Build)
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+eas login
+eas build -p android --profile preview
+```

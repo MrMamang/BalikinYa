@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -15,8 +14,11 @@ import {
   ensureLocalNotificationReady,
   registerForPushNotificationsAsync,
 } from "../services/notificationService";
+import { useAuth } from "../context/AuthContext";
+import { showAlert } from "../utils/dialog";
 
 export default function NotifikasiScreen() {
+  const { isAdmin } = useAuth();
   const [expoPushToken, setExpoPushToken] = useState<string>("");
   const [loadingToken, setLoadingToken] = useState<boolean>(false);
   const [lastPayloadLog, setLastPayloadLog] = useState<string>(
@@ -26,6 +28,7 @@ export default function NotifikasiScreen() {
     "Belum ada notifikasi diketuk."
   );
 
+  // Foreground & Response Listener (Modul 6)
   useEffect(() => {
     if (Platform.OS === "web") return;
 
@@ -46,12 +49,16 @@ export default function NotifikasiScreen() {
   }, []);
 
   const handleAmbilToken = async () => {
+    if (!isAdmin) return;
     setLoadingToken(true);
     try {
       const token = await registerForPushNotificationsAsync();
       if (token) {
         setExpoPushToken(token);
-        Alert.alert("Token Diperoleh", "ExponentPushToken siap digunakan untuk push jarak jauh.");
+        showAlert(
+          "Token Diperoleh",
+          "ExponentPushToken siap digunakan untuk push jarak jauh."
+        );
       }
     } finally {
       setLoadingToken(false);
@@ -61,19 +68,19 @@ export default function NotifikasiScreen() {
   const handleSalinToken = async () => {
     if (!expoPushToken) return;
     await Clipboard.setStringAsync(expoPushToken);
-    Alert.alert("Tersalin", "ExponentPushToken disalin ke clipboard.");
+    showAlert("Tersalin", "ExponentPushToken disalin ke clipboard.");
   };
 
   const handleNotifInstan = async () => {
     if (Platform.OS === "web") {
-      Alert.alert("Mode Web", "Notifikasi lokal membutuhkan perangkat Android/iOS.");
+      showAlert("Mode Web", "Notifikasi lokal membutuhkan perangkat Android/iOS.");
       return;
     }
     const ready = await ensureLocalNotificationReady();
     if (!ready) {
-      Alert.alert(
+      showAlert(
         "Izin Notifikasi Belum Aktif",
-        "Aktifkan izin notifikasi untuk Expo Go di Pengaturan HP → Aplikasi → Expo Go → Notifikasi."
+        "Aktifkan izin notifikasi aplikasi di Pengaturan HP → Aplikasi → Notifikasi."
       );
       return;
     }
@@ -89,7 +96,7 @@ export default function NotifikasiScreen() {
         trigger: null,
       });
     } catch (error) {
-      Alert.alert(
+      showAlert(
         "Gagal Menjadwalkan Notifikasi",
         error instanceof Error ? error.message : String(error)
       );
@@ -98,14 +105,14 @@ export default function NotifikasiScreen() {
 
   const handleSimulasiDeepLink = async (screen: string, id?: string) => {
     if (Platform.OS === "web") {
-      Alert.alert("Mode Web", "Simulasi notifikasi membutuhkan perangkat Android/iOS.");
+      showAlert("Mode Web", "Simulasi notifikasi membutuhkan perangkat Android/iOS.");
       return;
     }
     const ready = await ensureLocalNotificationReady();
     if (!ready) {
-      Alert.alert(
+      showAlert(
         "Izin Notifikasi Belum Aktif",
-        "Aktifkan izin notifikasi untuk Expo Go di Pengaturan HP → Aplikasi → Expo Go → Notifikasi."
+        "Aktifkan izin notifikasi aplikasi di Pengaturan HP → Aplikasi → Notifikasi."
       );
       return;
     }
@@ -123,7 +130,7 @@ export default function NotifikasiScreen() {
         trigger: null,
       });
     } catch (error) {
-      Alert.alert(
+      showAlert(
         "Gagal Menjadwalkan Notifikasi",
         error instanceof Error ? error.message : String(error)
       );
@@ -131,67 +138,92 @@ export default function NotifikasiScreen() {
   };
 
   return (
-    <ScrollView style={styles.page}>
+    <ScrollView
+      style={styles.page}
+      contentContainerStyle={{ paddingBottom: 32 }}
+    >
       <Text style={styles.title}>Notifikasi & Push</Text>
       <Text style={styles.subtitle}>
-        Modul 6: Local Alert, ExponentPushToken, dan Deep Linking BalikinYa
+        Local alert, ExponentPushToken, dan deep linking BalikinYa.
       </Text>
 
+      {/* Kartu 1: Remote Push Token (RBAC: khusus Admin) */}
       <View style={styles.card}>
-        <Text style={[styles.barang, { marginBottom: 6 }]}>1. ExponentPushToken</Text>
-        <Text style={styles.info}>
-          {expoPushToken || "Belum ada token. Tekan tombol di bawah di HP fisik."}
-        </Text>
+        <Text style={styles.sectionTitle}>1. ExponentPushToken (Admin)</Text>
+        {isAdmin ? (
+          <>
+            <Text style={styles.info}>
+              {expoPushToken ||
+                "Belum ada token. Tekan tombol di bawah di HP fisik."}
+            </Text>
 
-        <Pressable
-          style={[styles.button, { marginTop: 10 }]}
-          onPress={handleAmbilToken}
-          disabled={loadingToken}
-        >
-          {loadingToken ? (
-            <ActivityIndicator color="#ffffff" size="small" />
-          ) : (
-            <Text style={styles.buttonText}>Ambil Push Token</Text>
-          )}
-        </Pressable>
+            <Pressable
+              style={[styles.button, styles.buttonTeal]}
+              onPress={handleAmbilToken}
+              disabled={loadingToken}
+            >
+              {loadingToken ? (
+                <ActivityIndicator color="#ffffff" size="small" />
+              ) : (
+                <Text style={styles.buttonText}>Ambil Push Token</Text>
+              )}
+            </Pressable>
 
-        {expoPushToken ? (
-          <Pressable
-            style={[styles.button, { marginTop: 8, backgroundColor: "#0f766e" }]}
-            onPress={handleSalinToken}
-          >
-            <Text style={styles.buttonText}>Salin Token (expo.dev/notifications)</Text>
-          </Pressable>
-        ) : null}
+            {expoPushToken ? (
+              <Pressable style={styles.button} onPress={handleSalinToken}>
+                <Text style={styles.buttonText}>
+                  Salin Token (expo.dev/notifications)
+                </Text>
+              </Pressable>
+            ) : null}
+          </>
+        ) : (
+          <View style={[styles.noticeBox, { marginBottom: 0 }]}>
+            <Text style={styles.noticeText}>
+              Pengambilan dan pengelolaan Remote Push Token dikunci khusus
+              untuk akun Admin. Anda tetap dapat menguji notifikasi lokal di
+              bawah.
+            </Text>
+          </View>
+        )}
       </View>
 
+      {/* Kartu 2: Notifikasi Lokal & Perutean */}
       <View style={styles.card}>
-        <Text style={[styles.barang, { marginBottom: 6 }]}>
-          2. Notifikasi Lokal & Perutean
-        </Text>
-        <Pressable style={[styles.button, { marginBottom: 8 }]} onPress={handleNotifInstan}>
+        <Text style={styles.sectionTitle}>2. Notifikasi Lokal & Perutean</Text>
+        <Pressable
+          style={[styles.button, styles.buttonTeal, { marginTop: 0 }]}
+          onPress={handleNotifInstan}
+        >
           <Text style={styles.buttonText}>Kirim Notif Lokal Instan</Text>
         </Pressable>
 
         <Pressable
-          style={[styles.button, { marginBottom: 8, backgroundColor: "#2563eb" }]}
+          style={styles.button}
           onPress={() => handleSimulasiDeepLink("/detail/[id]", "1")}
         >
-          <Text style={styles.buttonText}>Tes Deep Link → Detail Pinjaman #1</Text>
+          <Text style={styles.buttonText}>
+            Tes Deep Link → Detail Pinjaman #1
+          </Text>
         </Pressable>
 
         <Pressable
-          style={[styles.button, { backgroundColor: "#475569" }]}
+          style={[styles.button, styles.buttonSlate]}
           onPress={() => handleSimulasiDeepLink("")}
         >
-          <Text style={styles.buttonText}>Tes Fallback → Beranda (Tanpa Screen)</Text>
+          <Text style={styles.buttonText}>
+            Tes Fallback → Beranda (Tanpa Screen)
+          </Text>
         </Pressable>
       </View>
 
+      {/* Kartu 3: Log Listener */}
       <View style={styles.card}>
-        <Text style={[styles.barang, { marginBottom: 4 }]}>Log Foreground Listener</Text>
+        <Text style={[styles.sectionTitle, { marginBottom: 4 }]}>
+          Log Foreground Listener
+        </Text>
         <Text style={styles.info}>{lastPayloadLog}</Text>
-        <Text style={[styles.barang, { marginTop: 10, marginBottom: 4 }]}>
+        <Text style={[styles.sectionTitle, { marginTop: 12, marginBottom: 4 }]}>
           Log Notifikasi Terakhir Diketuk
         </Text>
         <Text style={styles.info}>{lastTappedLog}</Text>

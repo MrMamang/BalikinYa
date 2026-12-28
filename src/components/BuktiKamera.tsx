@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
-import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 // START - Mengimpor komponen CameraView dan hook izin kamera dari library expo-camera.
 import { CameraType, CameraView, useCameraPermissions } from "expo-camera";
+import { showAlert } from "../utils/dialog";
 // <<<<
 
 interface BuktiKameraProps {
@@ -36,7 +38,7 @@ export function BuktiKamera({ visible, onCapture, onClose }: BuktiKameraProps) {
       setCameraReady(false);
       onCapture(photo.uri);
     } catch (e) {
-      Alert.alert(
+      showAlert(
         "Gagal Mengambil Foto",
         e instanceof Error ? e.message : "Terjadi kesalahan pada kamera."
       );
@@ -50,18 +52,18 @@ export function BuktiKamera({ visible, onCapture, onClose }: BuktiKameraProps) {
   const renderIsi = () => {
     if (!permission) {
       return (
-        <View style={local.center}>
+        <SafeAreaView style={local.center}>
           <Text style={local.message}>Memeriksa izin kamera...</Text>
           <Pressable style={local.secondaryButton} onPress={handleClose}>
             <Text style={local.buttonText}>Tutup</Text>
           </Pressable>
-        </View>
+        </SafeAreaView>
       );
     }
 
     if (!permission.granted) {
       return (
-        <View style={local.center}>
+        <SafeAreaView style={local.center}>
           <Text style={local.message}>
             BalikinYa membutuhkan akses kamera untuk memfoto bukti barang.
           </Text>
@@ -71,12 +73,12 @@ export function BuktiKamera({ visible, onCapture, onClose }: BuktiKameraProps) {
           <Pressable style={local.secondaryButton} onPress={handleClose}>
             <Text style={local.buttonText}>Batal</Text>
           </Pressable>
-        </View>
+        </SafeAreaView>
       );
     }
 
     return (
-      <View style={local.container}>
+      <SafeAreaView style={local.container}>
         <CameraView
           ref={cameraRef}
           style={local.camera}
@@ -103,7 +105,7 @@ export function BuktiKamera({ visible, onCapture, onClose }: BuktiKameraProps) {
             <Text style={local.buttonText}>Batal</Text>
           </Pressable>
         </View>
-      </View>
+      </SafeAreaView>
     );
   };
   // <<<<
